@@ -25,6 +25,19 @@ void CMonitorZoomController::clearAnchor() {
     m_anchorPinned = false;
 }
 
+void CMonitorZoomController::setTextInputAnchor(const Vector2D& anchor) {
+    m_textInputAnchor    = anchor;
+    m_textInputAnchorSet = true;
+}
+
+void CMonitorZoomController::clearTextInputAnchor() {
+    m_textInputAnchorSet = false;
+}
+
+bool CMonitorZoomController::hasTextInputAnchor() const {
+    return m_textInputAnchorSet;
+}
+
 bool CMonitorZoomController::shouldDamageEntire(float zoomLevel) {
     const bool CHANGED      = zoomLevel != m_lastRenderedZoomLevel;
     m_lastRenderedZoomLevel = zoomLevel;
@@ -34,6 +47,9 @@ bool CMonitorZoomController::shouldDamageEntire(float zoomLevel) {
 Vector2D CMonitorZoomController::getAnchor(const PHLMONITORREF& monitor) {
     if (m_anchorPinned)
         return m_pinnedAnchor;
+
+    if (m_textInputAnchorSet)
+        return m_textInputAnchor;
 
     return Pointer::mgr()->untransformedPosition() - monitor->m_position;
 }
