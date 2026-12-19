@@ -5,6 +5,9 @@
 #include "../protocols/TextInputV3.hpp"
 #include "../protocols/InputMethodV2.hpp"
 #include "../protocols/core/Compositor.hpp"
+#include "../desktop/view/WLSurface.hpp"
+#include "../output/Monitor.hpp"
+#include "../state/MonitorState.hpp"
 
 CTextInput::CTextInput(WP<CTextInputV1> ti) : m_v1Input(ti) {
     initCallbacks();
@@ -23,6 +26,7 @@ void CTextInput::initCallbacks() {
         m_listeners.commit  = INPUT->m_events.onCommit.listen([this] { onCommit(); });
         m_listeners.reset   = INPUT->m_events.reset.listen([this] { onReset(); });
         m_listeners.destroy = INPUT->m_events.destroy.listen([this] { destroy(); });
+        m_listeners.cursorBoxUpdated = INPUT->m_events.cursorBoxUpdated.listen([this] { updateZoomAnchor(); });
 
         if (Desktop::focusState()->surface() && Desktop::focusState()->surface()->client() == INPUT->client())
             enter(Desktop::focusState()->surface());
@@ -38,6 +42,7 @@ void CTextInput::initCallbacks() {
 }
 
 void CTextInput::destroy() {
+    clearZoomAnchor();
     m_listeners.surfaceUnmap.reset();
     m_listeners.surfaceDestroy.reset();
 
@@ -66,10 +71,12 @@ void CTextInput::onEnabled(SP<CWLSurfaceResource> surfV1) {
     if (!focusedSurface())
         return;
 
+    updateZoomAnchor();
     Input::mgr()->m_relay.activateIME(this);
 }
 
 void CTextInput::onDisabled() {
+    clearZoomAnchor();
     if (Input::mgr()->m_relay.m_inputMethod.expired()) {
         //  LOG(Log::WARN,  "Disabling TextInput on no IME!");
         return;
@@ -107,6 +114,7 @@ void CTextInput::onReset() {
 }
 
 void CTextInput::onCommit() {
+    updateZoomAnchor();
     if (Input::mgr()->m_relay.m_inputMethod.expired()) {
         //   LOG(Log::WARN,  "Committing TextInput on no IME!");
         return;
@@ -129,8 +137,10 @@ void CTextInput::setFocusedSurface(SP<CWLSurfaceResource> pSurface) {
 
     m_focusedSurface = pSurface;
 
-    if (!pSurface)
+    if (!pSurface) {
+        clearZoomAnchor();
         return;
+    }
 
     m_listeners.surfaceUnmap.reset();
     m_listeners.surfaceDestroy.reset();
@@ -141,6 +151,7 @@ void CTextInput::setFocusedSurface(SP<CWLSurfaceResource> pSurface) {
         if (m_enterLocks)
             m_enterLocks--;
         m_focusedSurface.reset();
+        clearZoomAnchor();
         m_listeners.surfaceUnmap.reset();
         m_listeners.surfaceDestroy.reset();
 
@@ -155,12 +166,15 @@ void CTextInput::setFocusedSurface(SP<CWLSurfaceResource> pSurface) {
             Input::mgr()->m_relay.deactivateIME(this);
     });
 
+    updateZoomAnchor();
+
     m_listeners.surfaceDestroy = pSurface->m_events.destroy.listen([this] {
         LOG(Log::DEBUG, "Destroy TI owner1");
 
         if (m_enterLocks)
             m_enterLocks--;
         m_focusedSurface.reset();
+        clearZoomAnchor();
         m_listeners.surfaceUnmap.reset();
         m_listeners.surfaceDestroy.reset();
 
@@ -308,6 +322,39 @@ bool CTextInput::hasCursorRectangle() {
 
 CBox CTextInput::cursorBox() {
     return CBox{isV3() ? m_v3Input->m_current.box.cursorBox : m_v1Input->m_cursorRectangle};
+}
+
+void CTextInput::clearZoomAnchor() {
+    for (const auto& monitor : State::monitorState()->monitors())
+        monitor->m_zoomController.clearTextInputAnchor();
+}
+
+void CTextInput::updateZoomAnchor() {
+    const auto SURFACE = focusedSurface();
+    if (!SURFACE || !isEnabled() || !hasCursorRectangle() || Desktop::focusState()->surface() != SURFACE) {
+        clearZoomAnchor();
+        return;
+    }
+
+    const auto HLSURFACE = Desktop::View::CWLSurface::fromResource(SURFACE);
+    if (!HLSURFACE) {
+        clearZoomAnchor();
+        return;
+    }
+
+    const auto SURFACEBOX = HLSURFACE->getSurfaceBoxGlobal();
+    if (!SURFACEBOX) {
+        clearZoomAnchor();
+        return;
+    }
+
+    const auto CURSOR = cursorBox();
+    const auto GLOBAL = SURFACEBOX->pos() + CURSOR.pos() + CURSOR.size() / 2.0;
+    const auto MONITOR = State::monitorState()->query().vec(GLOBAL).run();
+
+    clearZoomAnchor();
+    if (MONITOR)
+        MONITOR->m_zoomController.setTextInputAnchor(GLOBAL - MONITOR->m_position);
 }
 
 bool CTextInput::isEnabled() {
