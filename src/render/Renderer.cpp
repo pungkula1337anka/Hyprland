@@ -2365,7 +2365,7 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
 
     SRenderOptions renderOptions;
     renderOptions.mouseZoomFactor = Monitor::CMonitorZoomController::zoomFactor(ZOOMFACTOR, pMonitor->m_zoomAnimProgress->value(),
-                                                                                pMonitor == State::monitorState()->query().vec(Pointer::mgr()->untransformedPosition()).run());
+                                                                                (pMonitor == State::monitorState()->query().vec(Pointer::mgr()->untransformedPosition()).run() || pMonitor->m_zoomController.hasTextInputAnchor()));
 
     if (pMonitor->m_zoomAnimProgress->value() != 1) {
         renderOptions.mouseZoomUseMouse  = false;
