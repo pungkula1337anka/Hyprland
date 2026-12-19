@@ -28,6 +28,7 @@ class CTextInputV3 {
 
     struct {
         CSignalT<> onCommit;
+        CSignalT<> cursorBoxUpdated;
         CSignalT<> enable;
         CSignalT<> disable;
         CSignalT<> reset;
