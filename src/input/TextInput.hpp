@@ -40,6 +40,8 @@ class CTextInput {
     void                   initCallbacks();
 
     void                   destroy();
+    void                   updateZoomAnchor();
+    void                   clearZoomAnchor();
 
     WP<CWLSurfaceResource> m_focusedSurface;
     int                    m_enterLocks = 0;
@@ -52,6 +54,7 @@ class CTextInput {
         CHyprSignalListener reset;
         CHyprSignalListener commit;
         CHyprSignalListener destroy;
+        CHyprSignalListener cursorBoxUpdated;
         CHyprSignalListener surfaceUnmap;
         CHyprSignalListener surfaceDestroy;
     } m_listeners;
