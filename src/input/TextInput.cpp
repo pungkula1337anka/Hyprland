@@ -8,6 +8,7 @@
 #include "../desktop/view/WLSurface.hpp"
 #include "../output/Monitor.hpp"
 #include "../state/MonitorState.hpp"
+#include "../render/Renderer.hpp"
 
 CTextInput::CTextInput(WP<CTextInputV1> ti) : m_v1Input(ti) {
     initCallbacks();
@@ -331,7 +332,7 @@ void CTextInput::clearZoomAnchor() {
 
 void CTextInput::updateZoomAnchor() {
     const auto SURFACE = focusedSurface();
-    if (!SURFACE || !isEnabled() || !hasCursorRectangle() || Desktop::focusState()->surface() != SURFACE) {
+    if (!SURFACE || !isEnabled() || !hasCursorRectangle() || Desktop::focusState()->surface() != SURFACE || Input::mgr()->m_relay.getFocusedTextInput() != this) {
         clearZoomAnchor();
         return;
     }
@@ -353,8 +354,10 @@ void CTextInput::updateZoomAnchor() {
     const auto MONITOR = State::monitorState()->query().vec(GLOBAL).run();
 
     clearZoomAnchor();
-    if (MONITOR)
+    if (MONITOR) {
         MONITOR->m_zoomController.setTextInputAnchor(GLOBAL - MONITOR->m_position);
+        Render::renderer()->damageMonitor(MONITOR);
+    }
 }
 
 bool CTextInput::isEnabled() {
