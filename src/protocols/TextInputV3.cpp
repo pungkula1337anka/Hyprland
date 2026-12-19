@@ -33,6 +33,9 @@ CTextInputV3::CTextInputV3(SP<CZwpTextInputV3> resource_) : m_resource(resource_
         else
             m_events.onCommit.emit();
 
+        if (m_current.box.updated)
+            m_events.cursorBoxUpdated.emit();
+
         m_pending.enabled.isEnablePending  = false;
         m_pending.enabled.isDisablePending = false;
     });
