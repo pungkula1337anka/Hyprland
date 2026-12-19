@@ -15,6 +15,9 @@ namespace Monitor {
 
         void         pinAnchor(const Vector2D& anchor);
         void         clearAnchor();
+        void         setTextInputAnchor(const Vector2D& anchor);
+        void         clearTextInputAnchor();
+        bool         hasTextInputAnchor() const;
 
         void         applyZoomTransform(Render::CRenderContext& ctx, CBox& monbox);
         CBox         applyLastZoom(const CBox& box) const;
@@ -33,5 +36,7 @@ namespace Monitor {
         float    m_lastRenderedZoomLevel = 1.0f;
         bool     m_padCamEdges           = true;
         bool     m_anchorPinned          = false;
+        Vector2D m_textInputAnchor       = {};
+        bool     m_textInputAnchorSet    = false;
     };
 }
