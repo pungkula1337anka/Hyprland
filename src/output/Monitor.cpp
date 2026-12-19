@@ -1820,7 +1820,7 @@ uint8_t CMonitor::isTearingBlocked(bool full) {
     }
 
     if (CMonitorZoomController::zoomFactor(m_cursorZoom->value(), m_zoomAnimProgress->value(),
-                                           m_self == State::monitorState()->query().vec(Pointer::mgr()->untransformedPosition()).run()) != 1.F) {
+                                           (m_self == State::monitorState()->query().vec(Pointer::mgr()->untransformedPosition()).run() || m_zoomController.hasTextInputAnchor())) != 1.F) {
         reasons |= TC_ZOOM;
         if (!full) {
             LOG(Log::WARN, "Tearing commit requested but scale factor is not 1, ignoring");
